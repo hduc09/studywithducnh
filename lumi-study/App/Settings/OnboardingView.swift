@@ -4,7 +4,7 @@ struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
     @State private var step = 0
     var body: some View { NavigationView { ScrollView { VStack(alignment: .leading, spacing: 28) {
-        HStack { Label("LUMI", systemImage: "sparkle").font(.headline).tracking(3).foregroundColor(Lumi.mint); Spacer(); Button("Bỏ qua") { finish() }.font(.subheadline).frame(minHeight: 44) }
+        HStack { HStack { Image(systemName: "sparkle"); Text("LUMI").tracking(3).font(.headline) }.foregroundColor(Lumi.mint); Spacer(); Button("Bỏ qua") { finish() }.font(.subheadline).frame(minHeight: 44) }
         Text(step == 0 ? "Một nhịp học\ncủa riêng bạn." : step == 1 ? "Đặt hướng đi,\nkhông đặt áp lực." : "Dành chỗ cho\ncuộc sống thật.").font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
         Text(step == 0 ? "Học một việc, hiểu một chút, ghi lại điều đã tiến bộ. Không cần tài khoản và dùng được khi mất mạng." : step == 1 ? "Điểm chưa biết sẽ được giữ là chưa biết. Ngày thi chỉ được coi là chính thức khi bạn xác nhận." : "Thêm lịch trường, học thêm và khoảng nghỉ muốn giữ. Bạn luôn có thể điều chỉnh sau.").font(.body).foregroundColor(Lumi.secondary)
         if step == 0 {

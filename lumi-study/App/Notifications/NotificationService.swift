@@ -2,6 +2,9 @@ import Foundation
 import UserNotifications
 import UIKit
 
+struct SnoozeContext: Identifiable {
+    var id: String; var title: String; var body: String; var taskID: String?; var sessionID: String?
+}
 actor NotificationService {
     static let shared = NotificationService()
     let center = UNUserNotificationCenter.current()
@@ -56,6 +59,18 @@ actor NotificationService {
         try? await center.add(.init(identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: Double(minutes * 60), repeats: false)))
         center.removeDeliveredNotifications(withIdentifiers: [notification.request.identifier])
     }
+    func snooze(_ context: SnoozeContext, minutes: Int, preferences: Preferences) async {
+        let content = UNMutableNotificationContent(); content.title = context.title; content.body = context.body
+        content.categoryIdentifier = context.sessionID == nil ? "LUMI_STUDY" : "LUMI_TIMER"
+        content.threadIdentifier = "lumi.study"
+        if let id = context.taskID { content.userInfo["task"] = id }
+        if let id = context.sessionID { content.userInfo["session"] = id }
+        let date = Date().addingTimeInterval(Double(minutes * 60)), hour = preferences.calendar.component(.hour, from: date)
+        let quiet = preferences.quietStart < preferences.quietEnd ? (hour >= preferences.quietStart && hour < preferences.quietEnd) : (hour >= preferences.quietStart || hour < preferences.quietEnd)
+        content.sound = sound(named: preferences.quietEnabled && quiet ? "silent" : preferences.sound)
+        try? await center.add(.init(identifier: NotificationPlan.snoozeID(original: context.id), content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: Double(minutes * 60), repeats: false)))
+        center.removeDeliveredNotifications(withIdentifiers: [context.id])
+    }
 }
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -65,18 +80,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let complete = UNNotificationAction(identifier: "COMPLETE", title: "Hoàn thành", options: [.foreground])
         let snoozes = [5, 10, 15].map { UNNotificationAction(identifier: "SNOOZE\($0)", title: "Hoãn \($0) phút", options: []) }
         let end = UNNotificationAction(identifier: "END", title: "Ghi kết quả", options: [.foreground])
+        let snoozeMenu = UNNotificationAction(identifier: "SNOOZE_MENU", title: "Hoãn…", options: [.foreground])
+        let resume = UNNotificationAction(identifier: "RESUME", title: "Tiếp tục học", options: [.foreground])
         center.setNotificationCategories([
-            .init(identifier: "LUMI_STUDY", actions: [start, view, complete] + snoozes, intentIdentifiers: []),
-            .init(identifier: "LUMI_TIMER", actions: [end, view] + snoozes, intentIdentifiers: [])
+            .init(identifier: "LUMI_STUDY", actions: [start, view, complete, snoozeMenu], intentIdentifiers: []),
+            .init(identifier: "LUMI_TIMER", actions: [end] + snoozes, intentIdentifiers: []),
+            .init(identifier: "LUMI_TIMER_BREAK", actions: [resume] + snoozes, intentIdentifiers: [])
         ])
         try? SoundFiles.installBuiltIns(); return true
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) { completionHandler([.banner, .sound, .list]) }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.actionIdentifier.hasPrefix("SNOOZE"), let minutes = Int(response.actionIdentifier.replacingOccurrences(of: "SNOOZE", with: "")) {
+        if response.actionIdentifier != "SNOOZE_MENU", response.actionIdentifier.hasPrefix("SNOOZE"), let minutes = Int(response.actionIdentifier.replacingOccurrences(of: "SNOOZE", with: "")) {
             Task { await NotificationService.shared.snooze(response.notification, minutes: minutes); completionHandler() }; return
         }
         var info = response.notification.request.content.userInfo
+        info["originalID"] = response.notification.request.identifier
+        info["title"] = response.notification.request.content.title
+        info["body"] = response.notification.request.content.body
         info["action"] = response.actionIdentifier == UNNotificationDefaultActionIdentifier ? "VIEW" : response.actionIdentifier
         UserDefaults.standard.set(info, forKey: "lumi.pendingAction")
         center.removeDeliveredNotifications(withIdentifiers: [response.notification.request.identifier])

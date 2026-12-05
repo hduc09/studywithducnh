@@ -132,6 +132,7 @@ actor MCPTransport {
     private var sessionID: String?; private var nextID = 0
     private(set) var version = "2026-07-28"
     private(set) var transportName = "Streamable HTTP"
+    deinit { legacy?.stop() }
     init(url: String, bearer: String) throws {
         guard let parsed = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines)), let host = parsed.host, parsed.user == nil, parsed.password == nil,
               parsed.scheme == "https" || (parsed.scheme == "http" && ["localhost", "127.0.0.1", "::1"].contains(host)) else { throw MCPError.invalidURL }
@@ -193,7 +194,9 @@ actor MCPTransport {
         legacy?.stop(); legacy = nil
         if let id = sessionID {
             var request = URLRequest(url: endpoint); request.httpMethod = "DELETE"; request.setValue(id, forHTTPHeaderField: "Mcp-Session-Id"); request.setValue(version, forHTTPHeaderField: "MCP-Protocol-Version"); if !bearer.isEmpty { request.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
-            _ = try? await URLSession.shared.data(for: request)
+            let config = URLSessionConfiguration.ephemeral; config.timeoutIntervalForRequest = 10
+            let session = URLSession(configuration: config, delegate: SameOriginRedirect(), delegateQueue: nil)
+            _ = try? await session.data(for: request); session.invalidateAndCancel()
         }; sessionID = nil
     }
 }

@@ -8,7 +8,9 @@ struct LumiProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<LumiEntry>) -> Void) {
         let snapshot = WidgetSnapshot.load(), now = Date()
         let transitions = snapshot.tasks.flatMap { task -> [Date] in guard let start = task.start else { return [] }; return [start, start.addingTimeInterval(Double(task.minutes * 60))] }.filter { $0 > now && $0 < now.addingTimeInterval(6 * 3600) }
-        let dates = ([now] + transitions).sorted()
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: snapshot.timeZoneID) ?? .current
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let dates = ([now, midnight] + transitions).sorted()
         completion(.init(entries: dates.map { .init(date: $0, snapshot: snapshot) }, policy: .after(now.addingTimeInterval(30 * 60))))
     }
 }
@@ -20,16 +22,21 @@ struct LumiWidgetView: View {
     var foreground: Color { colorScheme == .dark ? Color(lumiHex: "F5F7FC") : Color(lumiHex: "182234") }
     var mint: Color { colorScheme == .dark ? Color(lumiHex: "77E2C3") : Color(lumiHex: "0E6B57") }
     var next: WidgetTask? { entry.snapshot.tasks.first { !$0.done && ($0.start?.addingTimeInterval(Double($0.minutes * 60)) ?? .distantFuture) > entry.date } }
+    var stale: Bool { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: entry.snapshot.timeZoneID) ?? .current; return !c.isDate(entry.date, inSameDayAs: entry.snapshot.updatedAt) || entry.date.timeIntervalSince(entry.snapshot.updatedAt) > 24 * 3600 }
     var body: some View {
         if #available(iOS 17.0, *) { content.containerBackground(background, for: .widget) }
         else { content.padding(16).background(background) }
     }
     var content: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Label("LUMI", systemImage: "sparkle").font(.system(size: 11, weight: .bold)).foregroundColor(mint); Spacer(); if entry.date.timeIntervalSince(entry.snapshot.updatedAt) > 24 * 3600 && entry.snapshot.configured { Text("Dữ liệu cũ").font(.caption2).foregroundColor(.secondary) } }
+            HStack { Label("LUMI", systemImage: "sparkle").font(.system(size: 11, weight: .bold)).foregroundColor(mint); Spacer(); if stale && entry.snapshot.configured { Text("Dữ liệu cũ").font(.caption2).foregroundColor(.secondary) } }
             if !entry.snapshot.configured {
                 Text("Một nhịp học\ncủa riêng bạn.").font(.headline)
                 Text("Mở app để thiết lập widget.").font(.caption).foregroundColor(.secondary)
+            } else if stale {
+                Text("Mở app để cập nhật\nnhịp học hôm nay.").font(.headline)
+                Text("Cập nhật gần nhất:").font(.caption).foregroundColor(.secondary)
+                Text(entry.snapshot.updatedAt, style: .date).font(.caption).foregroundColor(.secondary)
             } else if kind == "next" {
                 if let next = next {
                     Text(next.subject).font(.caption.weight(.semibold)).foregroundColor(Color(lumiHex: next.color))
@@ -58,7 +65,7 @@ struct LumiWidgetView: View {
             }
             if let title = entry.snapshot.activeTitle { Text("Phiên đang mở · \(title)").font(.caption2).foregroundColor(mint).lineLimit(1) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).foregroundColor(foreground)
-            .widgetURL(URL(string: kind == "next" ? (next.map { "lumi://task/\($0.id)" } ?? "lumi://planner") : kind == "progress" ? "lumi://progress" : "lumi://planner"))
+            .widgetURL(URL(string: kind == "next" ? (next.map { "lumi://task/\($0.id)" } ?? "lumi://planner") : kind == "progress" ? "lumi://progress" : kind == "today" ? "lumi://today" : "lumi://planner"))
     }
     func taskLink(_ task: WidgetTask) -> some View {
         Link(destination: URL(string: "lumi://task/\(task.id)")!) {

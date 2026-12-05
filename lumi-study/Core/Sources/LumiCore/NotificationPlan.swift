@@ -14,7 +14,7 @@ public enum NotificationPlan {
             let hour = c.component(.hour, from: date)
             let quiet = p.quietStart == p.quietEnd ? true : (p.quietStart < p.quietEnd ? hour >= p.quietStart && hour < p.quietEnd : hour >= p.quietStart || hour < p.quietEnd)
             // User-requested focus completion is never silently dropped; quiet hours make it silent.
-            if p.quietEnabled && quiet && category != "LUMI_TIMER" { return }
+            if p.quietEnabled && quiet && !category.hasPrefix("LUMI_TIMER") { return }
             items.append(.init(id: "lumi." + id, title: p.hideNotificationDetails ? "LUMI Study" : title, body: p.hideNotificationDetails ? "Đến giờ học của bạn. Mở app để xem." : body, fireAt: date, taskID: taskID, sessionID: sessionID, sound: p.quietEnabled && quiet ? "silent" : sound, category: category))
         }
         for offset in 0..<7 {
@@ -40,6 +40,10 @@ public enum NotificationPlan {
         }
         if let session = data.activeSession, session.status == .running, let remaining = session.remaining(at: now), remaining > 0 {
             append(id: "timer.\(session.id)", title: "Phiên tập trung đã hết giờ", body: "Mở app để ghi kết quả. Công việc chưa tự được đánh dấu hoàn thành.", date: now.wall.addingTimeInterval(remaining), taskID: session.taskID, sessionID: session.id, sound: p.sound, category: "LUMI_TIMER")
+        }
+        if let session = data.activeSession, session.status == .resting, let segment = session.segments.last {
+            let remaining = Double(p.breakMinutes * 60) - segment.measured(at: now).seconds
+            if remaining > 0 { append(id: "rest.\(session.id).\(segment.id)", title: "Giờ nghỉ đã hết", body: "Bạn có thể tiếp tục khi sẵn sàng. Chưa tự bắt đầu tính giờ học.", date: now.wall.addingTimeInterval(remaining), taskID: session.taskID, sessionID: session.id, sound: p.sound, category: "LUMI_TIMER_BREAK") }
         }
         // Stable identifiers, closest events first, space left for a test notification and snooze.
         return Array(Dictionary(grouping: items, by: \.id).compactMap { $0.value.first }.sorted { $0.fireAt < $1.fireAt }.prefix(60))

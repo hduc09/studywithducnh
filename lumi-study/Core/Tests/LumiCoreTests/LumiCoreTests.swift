@@ -259,4 +259,26 @@ final class LumiCoreTests: XCTestCase {
         let csv = Analytics.csv(data: data)
         XCTAssertTrue(csv.contains("'=HYPERLINK")); XCTAssertTrue(csv.contains("\"\"danger\"\""))
     }
+    func testBareCredentialEchoIsRedactedBeforeCaching() throws {
+        let response = ["text": "Credential echo: sentinel-secret-12345"]
+        let bytes = try JSONSerialization.data(withJSONObject: IntegrationSafety.redact(response, secrets: ["sentinel-secret-12345"]))
+        XCTAssertFalse(String(data: bytes, encoding: .utf8)!.contains("sentinel-secret-12345"))
+    }
+    func testPlannerUsesKnownGoalGapWithoutTreatingUnknownAsWeak() {
+        var data = utcData(); let day = data.preferences.calendar.startOfDay(for: date)
+        var math = StudyTask(title: "Toán", subject: .math); math.estimatedMinutes = 25
+        var physics = StudyTask(title: "Lý", subject: .physics); physics.estimatedMinutes = 25
+        var goal = ExamGoal(subject: .physics, exam: .thpt, target: 9); goal.baseline = 5
+        data.goals = [goal]; data.tasks = [math, physics]
+        let result = Planner.propose(data: data, day: day, now: day.addingTimeInterval(17 * 3600), budget: 25)
+        XCTAssertEqual(result.after.first?.taskID, physics.id)
+        XCTAssertTrue(result.after.first?.reason.contains("mục tiêu") == true)
+    }
+    func testBreakAfterCountdownCanExtendWithoutCountingBreak() {
+        var s = StudySession(task: task(), limitSeconds: 1800, now: sample)
+        SessionEngine.reconcile(&s, now: sample.advanced(1800)); SessionEngine.pause(&s, now: sample.advanced(1800), rest: true)
+        SessionEngine.extend(&s, minutes: 10, now: sample.advanced(2400)); SessionEngine.finish(&s, now: sample.advanced(3000))
+        XCTAssertEqual(s.recordedSeconds, 2400)
+        XCTAssertEqual(s.segments.filter { $0.kind == .rest }.first?.seconds, 600)
+    }
 }

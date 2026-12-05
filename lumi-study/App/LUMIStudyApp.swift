@@ -12,11 +12,28 @@ import SwiftUI
                 else { RootTabs() }
             }
             .environmentObject(store).accentColor(Lumi.mint)
+            .environment(\.locale, Locale(identifier: "vi_VN"))
+            .environment(\.timeZone, TimeZone(identifier: store.data.preferences.timeZoneID) ?? .current)
             .preferredColorScheme(store.data.preferences.appearance == "Tối" ? .dark : store.data.preferences.appearance == "Sáng" ? .light : nil)
             .onReceive(ticks) { _ in if phase == .active && !store.loading { store.tick() } }
             .onChange(of: phase) { state in if state == .active { store.tick(); store.refreshDerived(); store.consumeNotificationAction() } else if !store.loading { store.persist() } }
             .onOpenURL { store.handleURL($0) }
-            .alert("LUMI Study", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("Đã hiểu") { store.error = nil } } message: { Text(store.error ?? "") }
+            .overlay(ErrorPresenter(store: store).frame(width: 0, height: 0))
+        }
+    }
+}
+struct ErrorPresenter: UIViewControllerRepresentable {
+    @ObservedObject var store: AppStore
+    func makeUIViewController(context: Context) -> UIViewController { UIViewController() }
+    func updateUIViewController(_ controller: UIViewController, context: Context) {
+        guard let message = store.error else { return }
+        DispatchQueue.main.async {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }), var presenter = scene.windows.first(where: \.isKeyWindow)?.rootViewController else { return }
+            while let next = presenter.presentedViewController { presenter = next }
+            guard !(presenter is UIAlertController), !presenter.isBeingDismissed else { return }
+            let alert = UIAlertController(title: "LUMI Study", message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Đã hiểu", style: .default) { _ in store.error = nil })
+            presenter.present(alert, animated: !UIAccessibility.isReduceMotionEnabled)
         }
     }
 }
@@ -38,6 +55,7 @@ struct RootTabs: View {
         .sheet(isPresented: $store.showOnboarding) { OnboardingView() }
         .sheet(item: $store.selectedTask) { TaskDetail(original: $0) }
         .sheet(item: $store.lastFinished) { SessionFeedbackView(session: $0) }
+        .sheet(item: $store.pendingSnooze) { SnoozeOptionsView(context: $0) }
         .onAppear { store.consumeNotificationAction() }
     }
 }

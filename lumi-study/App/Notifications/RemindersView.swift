@@ -48,3 +48,11 @@ struct ReminderEditor: View {
         .confirmationDialog("Xóa lời nhắc và thông báo đã đặt?", isPresented: $deleting) { Button("Xóa", role: .destructive) { store.change { $0.reminders.removeAll { $0.id == reminder.id } }; dismiss() } }
     }.navigationViewStyle(.stack) }
 }
+struct SnoozeOptionsView: View {
+    @EnvironmentObject var store: AppStore; @Environment(\.dismiss) var dismiss
+    var context: SnoozeContext
+    var body: some View { NavigationView { List {
+        Section { Text(context.title).font(.headline); Text("Chọn khoảng hoãn. Cùng một lời nhắc được thay thế, không tạo bản sao liên tiếp.").font(.caption).foregroundColor(.secondary) }
+        ForEach([5, 10, 15], id: \.self) { minutes in Button("Hoãn \(minutes) phút") { Task { await NotificationService.shared.snooze(context, minutes: minutes, preferences: store.data.preferences); dismiss() } }.frame(minHeight: 44) }
+    }.navigationTitle("Hoãn lời nhắc").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } } } }.navigationViewStyle(.stack) }
+}

@@ -31,6 +31,7 @@ struct FocusView: View {
                     } else {
                         if session.status == .running { PrimaryButton(title: "Tạm dừng", icon: "pause.fill") { store.control("pause") }.accessibilityIdentifier("focus.pause") }
                         else if (session.remaining(at: store.now) ?? 1) > 0 { PrimaryButton(title: "Tiếp tục", icon: "play.fill") { store.control("resume") }.accessibilityIdentifier("focus.resume") }
+                        else { PrimaryButton(title: "Học thêm 10 phút", icon: "plus") { store.control("extend") } }
                         HStack { QuietButton(title: "Nghỉ", icon: "cup.and.saucer") { store.control("rest") }; Spacer(); QuietButton(title: "Kết thúc", icon: "stop") { endConfirm = true }.accessibilityIdentifier("focus.finish") }
                     }
                 }.frame(maxWidth: .infinity).lumiCard()

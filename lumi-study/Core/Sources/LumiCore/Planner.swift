@@ -63,13 +63,17 @@ public enum Planner {
     private static func score(_ task: StudyTask, data: AppData, now: Date) -> Double {
         let deadline = task.deadline.map { max(-72, min(168, $0.timeIntervalSince(now) / 3600)) } ?? 168
         let errors = data.mistakes.filter { $0.subject == task.subject && $0.topic == task.topic && $0.reviews.last?.correct != true }.count
-        return Double(task.priority * 20) + (168 - deadline) + (task.activity == .review ? 30 : 0) + Double(min(errors, 5) * 8)
+        let goalGap = data.goals.filter { $0.subject == task.subject }.compactMap { goal in goal.baseline.map { max(0, goal.target - $0) } }.max() ?? 0
+        return Double(task.priority * 20) + (168 - deadline) + (task.activity == .review ? 30 : 0) + Double(min(errors, 5) * 8) + min(30, goalGap * 6)
     }
     private static func explanation(_ task: StudyTask, data: AppData, now: Date) -> String {
         let errors = data.mistakes.filter { $0.subject == task.subject && $0.topic == task.topic && $0.reviews.last?.correct != true }.count
         if let deadline = task.deadline, deadline < now.addingTimeInterval(86400) { return "Hạn gần; giữ khoảng nghỉ và phần thời gian dự phòng." }
         if task.activity == .review { return "Việc ôn đã tạo; ưu tiên trước phần luyện mới." }
         if errors > 0 { return "Có \(errors) lỗi chưa làm lại đúng trong Sổ lỗi." }
+        if let goal = data.goals.first(where: { $0.subject == task.subject && $0.baseline != nil && $0.target > $0.baseline! }) {
+            return "Theo mục tiêu môn bạn nhập: từ \(goal.baseline!) lên \(goal.target) điểm, không phải dự báo điểm thi."
+        }
         return "Theo mức ưu tiên bạn đặt. Chưa dùng thời gian học để suy ra thành thạo."
     }
     public static func conflict(_ candidate: ScheduleBlock, data: AppData, ignoring id: UUID? = nil) -> Bool {

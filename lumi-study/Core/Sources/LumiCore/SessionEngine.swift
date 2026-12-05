@@ -74,7 +74,7 @@ public enum SessionEngine {
         close(&session, at: now); session.status = .awaitingEnd; return true
     }
     public static func pause(_ session: inout StudySession, now: ClockSample, rest: Bool = false) {
-        guard !session.status.isTerminal, session.status != .awaitingEnd else { return }
+        guard !session.status.isTerminal, session.status != .awaitingEnd || rest else { return }
         if session.status == .paused && !rest || session.status == .resting && rest { return }
         close(&session, at: now)
         session.segments.append(.init(kind: rest ? .rest : .pause, start: now)); session.status = rest ? .resting : .paused
@@ -84,7 +84,8 @@ public enum SessionEngine {
         close(&session, at: now); session.segments.append(.init(kind: .study, start: now)); session.status = .running
     }
     public static func extend(_ session: inout StudySession, minutes: Int, now: ClockSample) {
-        guard session.status == .awaitingEnd, minutes > 0 else { return }
+        guard (session.status == .awaitingEnd || session.status == .resting), (session.remaining(at: now) ?? 1) <= 0, minutes > 0 else { return }
+        close(&session, at: now)
         session.limitSeconds = (session.limitSeconds ?? session.recordedSeconds) + Double(minutes * 60)
         session.segments.append(.init(kind: .study, start: now)); session.status = .running
     }

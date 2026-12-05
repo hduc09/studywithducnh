@@ -1,6 +1,6 @@
 import Foundation
 
-final class StorageService {
+final class StorageService: @unchecked Sendable {
     let directory: URL
     private let queue = DispatchQueue(label: "com.lumi.sqlite", qos: .userInitiated)
     private var repository: SQLiteRepository?

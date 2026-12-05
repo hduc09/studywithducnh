@@ -167,6 +167,7 @@ public struct ExternalResource: Codable, Identifiable, Equatable {
 public struct IntegrationStatus: Codable, Equatable {
     public var lastSync: Date?; public var transport = ""; public var version = ""; public var toolNames: [String] = []
     public var cachedSummary = "" // Sanitized content only. Credentials live exclusively in Keychain.
+    public var lastExternalID: String?
     public init() {}
 }
 public struct Reminder: Codable, Identifiable, Equatable {

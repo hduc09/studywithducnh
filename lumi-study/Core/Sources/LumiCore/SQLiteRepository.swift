@@ -19,8 +19,8 @@ public final class SQLiteRepository {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else { throw StorageError.database("Mở SQLite thất bại") }
         sqlite3_busy_timeout(db, 4000)
-        try execute("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")
-        try migrate()
+        do { try execute("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;"); try migrate() }
+        catch { sqlite3_close(db); db = nil; throw error }
     }
     deinit { sqlite3_close(db) }
     private func execute(_ sql: String) throws {

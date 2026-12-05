@@ -10,6 +10,7 @@ import WidgetKit
     @Published var showOnboarding = false
     @Published var selectedTask: StudyTask?
     @Published var lastFinished: StudySession?
+    @Published var pendingSnooze: SnoozeContext?
     @Published var dayTotals: [DayTotal] = []
     @Published var topicEvidence: [TopicEvidence] = []
     @Published var weeklyNotes: [String] = []
@@ -20,6 +21,7 @@ import WidgetKit
     private var generation = UUID()
     private var notificationWork: Task<Void, Never>?
     private var undoBlocks: [ScheduleBlock]?
+    private var widgetRevision = 0
     let testing: Bool
     static weak var current: AppStore?
     var directory: URL { storage.directory }
@@ -50,7 +52,7 @@ import WidgetKit
             if testing { loaded.preferences.onboardingDone = true }
             data = loaded; loading = false; showOnboarding = !loaded.preferences.onboardingDone
             tick(); refreshDerived(); if demo { persist() }
-            if !demo { refreshNotifications() }
+            if !demo { refreshNotifications(); consumeNotificationAction() }
         } catch { loading = false; self.error = error.localizedDescription }
     }
     func switchDemo(_ demo: Bool) {
@@ -97,11 +99,9 @@ import WidgetKit
             guard let task = data.tasks.first(where: { $0.id == block.taskID }) else { return nil }
             return WidgetTask(id: task.id.uuidString, title: task.title, subject: task.subject.name, color: task.subject.hex, start: block.start, minutes: block.minutes, done: task.status == .completed)
         }
-        let summary = WidgetSnapshot(updatedAt: now.wall, demo: false, configured: data.preferences.onboardingDone, studiedMinutes: todayMinutes, plannedMinutes: todayBlocks.filter { !$0.fixed }.reduce(0) { $0 + $1.minutes }, tasks: rows, reviewCount: data.reviews.filter { $0.due <= now.wall }.count, weekMinutes: dayTotals.map { Int($0.seconds / 60) }, insight: data.questions.isEmpty ? "Chưa đủ dữ liệu bài làm để đánh giá kiến thức." : "\(data.questions.count) lượt làm đã ghi. Mở để xem bằng chứng.", activeTitle: active?.topic)
-        Task.detached(priority: .utility) {
-            do { try JSONEncoder().encode(summary).write(to: container.appendingPathComponent(WidgetSnapshot.fileName), options: .atomic); WidgetCenter.shared.reloadAllTimelines() }
-            catch { /* Widget reports its last successful snapshot and stale timestamp. */ }
-        }
+        let summary = WidgetSnapshot(updatedAt: now.wall, timeZoneID: data.preferences.timeZoneID, demo: false, configured: data.preferences.onboardingDone, studiedMinutes: todayMinutes, plannedMinutes: todayBlocks.filter { !$0.fixed }.reduce(0) { $0 + $1.minutes }, tasks: rows, reviewCount: data.reviews.filter { $0.due <= now.wall }.count, weekMinutes: dayTotals.map { Int($0.seconds / 60) }, insight: data.questions.isEmpty ? "Chưa đủ dữ liệu bài làm để đánh giá kiến thức." : "\(data.questions.count) lượt làm đã ghi. Mở để xem bằng chứng.", activeTitle: active?.topic)
+        widgetRevision += 1; let revision = widgetRevision
+        Task { await WidgetSnapshotWriter.shared.write(summary, container: container, revision: revision) }
     }
     private func refreshNotifications() {
         guard !data.isDemo, !testing else { return }
@@ -207,12 +207,27 @@ import WidgetKit
         }
     }
     func consumeNotificationAction() {
+        guard !loading else { return }
         guard let pending = UserDefaults.standard.dictionary(forKey: "lumi.pendingAction"), let action = pending["action"] as? String else { return }
         UserDefaults.standard.removeObject(forKey: "lumi.pendingAction")
         let task = (pending["task"] as? String).flatMap(UUID.init(uuidString:)).flatMap { id in data.tasks.first { $0.id == id } }
-        if action == "START", let task = task { start(task) }
+        if action == "SNOOZE_MENU" {
+            pendingSnooze = .init(id: pending["originalID"] as? String ?? "lumi.reminder", title: pending["title"] as? String ?? "LUMI Study", body: pending["body"] as? String ?? "Đến giờ học", taskID: pending["task"] as? String, sessionID: pending["session"] as? String)
+        }
+        else if action == "START", let task = task { start(task) }
+        else if action == "RESUME" { control("resume"); selectedTab = 2 }
         else if action == "COMPLETE", let task = task { if active?.taskID == task.id { control("finish") }; complete(task.id) }
         else if action == "END", let sessionID = pending["session"] as? String, active?.id.uuidString == sessionID { control("finish") }
+        else if pending["session"] != nil { selectedTab = 2 }
         else if let task = task { selectedTask = task }
+    }
+}
+actor WidgetSnapshotWriter {
+    static let shared = WidgetSnapshotWriter()
+    private var latest = 0
+    func write(_ snapshot: WidgetSnapshot, container: URL, revision: Int) {
+        guard revision >= latest else { return }; latest = revision
+        do { try JSONEncoder().encode(snapshot).write(to: container.appendingPathComponent(WidgetSnapshot.fileName), options: .atomic); WidgetCenter.shared.reloadAllTimelines() }
+        catch { /* The widget keeps its previous snapshot and displays its stale state. */ }
     }
 }
