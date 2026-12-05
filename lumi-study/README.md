@@ -2,6 +2,8 @@
 
 Ứng dụng iPhone native cho việc ôn Toán, Vật lý, Hóa học, THPT và HSA. SwiftUI + SQLite, hoạt động offline, không cần tài khoản. Dữ liệu thật khởi đầu trống. Chế độ **Minh họa** dùng kho riêng, luôn có nhãn và không ghi vào snapshot widget thật.
 
+Bản dựng ngày **06/12/2026 (UTC+7)** đã [build và kiểm thử thành công trên GitHub Actions](https://github.com/hduc09/studywithducnh/actions/runs/47546570677): 43 core tests, 2 UI tests trên iPhone 16 simulator iOS 18.5. App và widget target iOS 15.5. IPA thật đã tạo và đối chiếu checksum; xem `VALIDATION.md` để phân biệt compile/simulator với những bước chưa kiểm chứng trên iPhone/TrollStore và MCP cá nhân.
+
 ## Thiết kế và tương thích
 
 5 tab: Hôm nay, Kế hoạch, Tập trung, Tiến bộ, Học liệu. Nền tối `#0B1020`, bề mặt `#151D2D`, mint `#77E2C3`; giao diện sáng dùng nền `#F6F5F1`. Thẻ 24 pt, lề 20 pt, cỡ chữ hệ thống, timer monospaced, điều khiển tối thiểu 44 pt. Màu môn học tách với nhãn kỳ thi. Không có hiệu ứng chuyển động bắt buộc.
@@ -54,14 +56,14 @@ Tham chiếu giao thức: [MCP versioning](https://modelcontextprotocol.io/speci
 ## Build trên Mac hoặc GitHub Actions
 
 ```bash
-cd LUMIStudy
+cd lumi-study
 python3 scripts/generate-project.py
 swift test --package-path Core
 bash scripts/build-ipa.sh
 bash scripts/test-simulator.sh
 ```
 
-Mở `LUMIStudy.xcodeproj` sau khi chạy generator. Project có target `LUMIStudy`, `LUMIWidgets`, `LUMIStudyUITests`, scheme shared `LUMIStudy`. IPA đầu ra `dist/LUMIStudy-TrollStore.ipa`. Script build kiểm tra app và extension thực sự là iPhone arm64, minimum OS và Mach-O deployment 15.5, widget nhúng, 4 âm <30 giây và entitlement tối thiểu.
+Trong workspace Windows hiện tại, thư mục project có tên `LUMIStudy`; trên GitHub và trong ZIP source là `lumi-study`. Mở `LUMIStudy.xcodeproj` sau khi chạy generator. Project có target `LUMIStudy`, `LUMIWidgets`, `LUMIStudyUITests`, scheme shared `LUMIStudy`. IPA đầu ra `dist/LUMIStudy-TrollStore.ipa`. Script build kiểm tra app và extension thực sự là iPhone arm64, minimum OS và Mach-O deployment 15.5, widget nhúng, 4 âm <30 giây và entitlement tối thiểu.
 
 GitHub workflow nằm ở gốc repo `.github/workflows/build-lumi-study.yml`; project nằm trong `lumi-study/` trên nhánh riêng. Workflow chạy core tests → build IPA → UI tests simulator → ảnh chụp thật chế độ Minh họa → tải artifacts. Nhánh main không bị sửa.
 
