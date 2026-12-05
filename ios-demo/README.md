@@ -4,7 +4,13 @@ App SwiftUI cho iPhone chạy iOS 16 trở lên: thêm ghi chú, tìm kiếm, đ
 
 ## Trạng thái
 
-Đã chuẩn bị mã nguồn, project Xcode và workflow build. Chưa biên dịch hoặc chạy thử bằng Xcode trong phiên này vì máy hiện tại là Windows và chưa kết nối tài khoản GitHub. Chưa có file IPA được build thành công.
+Đã build thành công bằng Xcode 16.4 trên runner macOS của GitHub Actions ngày 05/12/2026. File kết quả: `dist/StudyNote-unsigned.ipa` (69.136 byte), dành cho iPhone arm64, iOS 16 trở lên. Đã kiểm tra cấu trúc IPA và đối chiếu SHA-256 sau khi tải về. Chưa chạy thử trên iPhone hoặc simulator.
+
+- [Build thành công và tải artifact](https://github.com/hduc09/studywithducnh/actions/runs/47538372376)
+- [Mã nguồn trên nhánh riêng](https://github.com/hduc09/studywithducnh/tree/codex/studynote-ipa-demo-20261205/ios-demo)
+- SHA-256 của IPA: `13ff29def58762173f3a6d2d53dcb793d149fbc39169b8c35c62ecc888cbbbaa`.
+
+Trong repo `studywithducnh`, project nằm trong `ios-demo/`; workflow ở `.github/workflows/build-studynote-demo.yml` tại gốc repo và tự chạy khi push lên nhánh demo. Nhánh `main` không bị sửa. Các hướng dẫn bên dưới áp dụng khi dùng bộ source ZIP độc lập.
 
 ## Build bằng Windows, không cần sở hữu Mac
 
