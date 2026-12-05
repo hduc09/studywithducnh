@@ -13,6 +13,18 @@ enum Lumi {
     static let secondary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.659, green: 0.702, blue: 0.78, alpha: 1) : UIColor(red: 0.36, green: 0.40, blue: 0.46, alpha: 1) })
     static let mint = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.467, green: 0.886, blue: 0.765, alpha: 1) : UIColor(red: 0.055, green: 0.42, blue: 0.34, alpha: 1) })
     static let border = Color.primary.opacity(0.075)
+    static let lavender = adaptive(dark: "B79BFF", light: "6740A4")
+    static func adaptive(dark: String, light: String) -> Color {
+        Color(UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? dark : light
+            let value = UInt64(hex, radix: 16) ?? 0
+            return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
+        })
+    }
+    static func subjectInk(_ subject: Subject) -> Color {
+        let light: [Subject: String] = [.math: "3654AC", .physics: "835500", .chemistry: "006A58", .language: "9A3D54", .english: "6740A4", .biology: "426178", .history: "426178", .geography: "426178", .other: "426178"]
+        return adaptive(dark: subject.hex, light: light[subject] ?? "426178")
+    }
 }
 struct CardModifier: ViewModifier {
     func body(content: Content) -> some View {
@@ -43,7 +55,7 @@ struct QuietButton: View {
 }
 struct SubjectTag: View {
     var subject: Subject
-    var body: some View { Label(subject.name, systemImage: subject.symbol).font(.caption.weight(.semibold)).foregroundColor(Color(hex: subject.hex)).padding(.horizontal, 10).padding(.vertical, 6).background(Color(hex: subject.hex).opacity(0.12)).clipShape(Capsule()) }
+    var body: some View { Label(subject.name, systemImage: subject.symbol).font(.caption.weight(.semibold)).foregroundColor(Lumi.subjectInk(subject)).padding(.horizontal, 10).padding(.vertical, 6).background(Color(hex: subject.hex).opacity(0.12)).clipShape(Capsule()) }
 }
 struct SectionHeading: View {
     var title: String; var subtitle: String? = nil
@@ -73,7 +85,7 @@ struct Screen<Content: View>: View {
                     Spacer(minLength: 8)
                     Button { store.showSettings = true } label: { Image(systemName: "person.crop.circle").font(.system(size: 27, weight: .light)).frame(width: 48, height: 48).background(Lumi.surface).clipShape(Circle()) }.foregroundColor(Lumi.text).accessibilityLabel("Hồ sơ và cài đặt")
                 }
-                if store.data.isDemo { Label("Minh họa · dữ liệu tách biệt", systemImage: "sparkles").font(.caption.weight(.semibold)).foregroundColor(Color(hex: "B79BFF")).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color(hex: "B79BFF").opacity(0.1)).cornerRadius(12) }
+                if store.data.isDemo { Label("Minh họa · dữ liệu tách biệt", systemImage: "sparkles").font(.caption.weight(.semibold)).foregroundColor(Lumi.lavender).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Lumi.lavender.opacity(0.08)).cornerRadius(12) }
                 content()
                 Text("LUMI STUDY  /  TỪNG CHÚT MỖI NGÀY").font(.system(size: 10, weight: .medium)).tracking(1.5).foregroundColor(Lumi.secondary).frame(maxWidth: .infinity).padding(.vertical, 12).accessibilityHidden(true)
             }.padding(20).padding(.bottom, 12)

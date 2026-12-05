@@ -21,6 +21,10 @@ struct LumiWidgetView: View {
     var background: Color { colorScheme == .dark ? Color(lumiHex: "0B1020") : Color(lumiHex: "F6F5F1") }
     var foreground: Color { colorScheme == .dark ? Color(lumiHex: "F5F7FC") : Color(lumiHex: "182234") }
     var mint: Color { colorScheme == .dark ? Color(lumiHex: "77E2C3") : Color(lumiHex: "0E6B57") }
+    func subjectInk(_ hex: String) -> Color {
+        let light = ["7C9CFF": "3654AC", "F2BD63": "835500", "58CCB5": "006A58", "E59BA6": "9A3D54", "B79BFF": "6740A4", "9EB8CA": "426178"]
+        return Color(lumiHex: colorScheme == .dark ? hex : (light[hex] ?? "426178"))
+    }
     var next: WidgetTask? { entry.snapshot.tasks.first { !$0.done && ($0.start?.addingTimeInterval(Double($0.minutes * 60)) ?? .distantFuture) > entry.date } }
     var stale: Bool { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: entry.snapshot.timeZoneID) ?? .current; return !c.isDate(entry.date, inSameDayAs: entry.snapshot.updatedAt) || entry.date.timeIntervalSince(entry.snapshot.updatedAt) > 24 * 3600 }
     var body: some View {
@@ -39,7 +43,7 @@ struct LumiWidgetView: View {
                 Text(entry.snapshot.updatedAt, style: .date).font(.caption).foregroundColor(.secondary)
             } else if kind == "next" {
                 if let next = next {
-                    Text(next.subject).font(.caption.weight(.semibold)).foregroundColor(Color(lumiHex: next.color))
+                    Text(next.subject).font(.caption.weight(.semibold)).foregroundColor(subjectInk(next.color))
                     Text(next.title).font(.headline).lineLimit(2)
                     Spacer(minLength: 0)
                     HStack { if let start = next.start { Text(start, style: .time) }; Text("· \(next.minutes) phút") }.font(.caption).foregroundColor(.secondary)

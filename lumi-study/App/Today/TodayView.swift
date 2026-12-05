@@ -89,11 +89,11 @@ struct TaskCard: View {
     var body: some View {
         Button { store.selectedTask = task } label: {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: task.subject.symbol).font(.title3).foregroundColor(Color(hex: task.subject.hex)).frame(width: 40, height: 44).background(Color(hex: task.subject.hex).opacity(0.1)).cornerRadius(12)
+                Image(systemName: task.subject.symbol).font(.title3).foregroundColor(Lumi.subjectInk(task.subject)).frame(width: 40, height: 44).background(Color(hex: task.subject.hex).opacity(0.1)).cornerRadius(12)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(task.title).font(.headline).foregroundColor(Lumi.text)
                     Text("\(task.subject.name) · \(task.estimatedMinutes) phút · \(task.status.rawValue)").font(.caption).foregroundColor(Lumi.secondary)
-                    if task.exams.contains(.hsa) { Text(task.exams.map(\.rawValue).joined(separator: " + ")).font(.caption2.weight(.semibold)).foregroundColor(Color(hex: "B79BFF")) }
+                    if task.exams.contains(.hsa) { Text(task.exams.map(\.rawValue).joined(separator: " + ")).font(.caption2.weight(.semibold)).foregroundColor(Lumi.lavender) }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(Lumi.secondary)

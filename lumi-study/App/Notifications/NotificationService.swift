@@ -36,7 +36,8 @@ actor NotificationService {
         center.removePendingNotificationRequests(withIdentifiers: snoozed.filter { request in if let id = request.content.userInfo["task"] as? String { return !validTaskIDs.contains(id) }; return false }.map(\.identifier))
         if data.preferences.hideNotificationDetails {
             for request in snoozed where request.content.title != "LUMI Study" {
-                if let content = request.content.mutableCopy() as? UNMutableNotificationContent, let date = request.trigger?.nextTriggerDate(), date > Date() {
+                let nextDate = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate() ?? (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                if let content = request.content.mutableCopy() as? UNMutableNotificationContent, let date = nextDate, date > Date() {
                     content.title = "LUMI Study"; content.body = "Đến giờ học của bạn. Mở app để xem."
                     try? await center.add(.init(identifier: request.identifier, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)))
                 }
