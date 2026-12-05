@@ -1,0 +1,10 @@
+.build/
+dist/
+Core/.build/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+__pycache__/
+App/Assets.xcassets/
+App/Resources/*.wav
+LUMIStudy-source.zip

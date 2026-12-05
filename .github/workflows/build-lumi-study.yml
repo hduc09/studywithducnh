@@ -1,0 +1,53 @@
+name: LUMI Study · Build & Test
+on:
+  push:
+    branches: ["codex/lumi-study-20261205"]
+    paths:
+      - "lumi-study/**"
+      - ".github/workflows/build-lumi-study.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-and-build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: lumi-study
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Generate Xcode project and original assets
+        run: python3 scripts/generate-project.py
+      - name: Core regression tests
+        run: |
+          mkdir -p .build
+          swift test --package-path Core 2>&1 | tee .build/core-tests.log
+      - name: Build iOS 15.5 app and widget IPA
+        run: bash scripts/build-ipa.sh
+      - name: Simulator UI tests and real screenshots
+        run: bash scripts/test-simulator.sh
+      - name: Upload IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUMIStudy-TrollStore-IPA
+          path: |
+            lumi-study/dist/LUMIStudy-TrollStore.ipa
+            lumi-study/dist/SHA256.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload validation and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUMIStudy-Validation
+          path: |
+            lumi-study/.build/*.log
+            lumi-study/.build/*entitlements.plist
+            lumi-study/.build/Screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
