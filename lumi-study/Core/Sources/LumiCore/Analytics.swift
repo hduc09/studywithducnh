@@ -74,10 +74,10 @@ public enum Analytics {
             let safe = ["=", "+", "-", "@", "\t", "\r"].contains(where: { text.hasPrefix($0) }) ? "'" + text : text
             return "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
         }
-        var lines = ["id,mon,chu_de,hoat_dong,giay_hoc,nguon,trang_thai,bat_dau"]
+        var lines = ["id,mon,chu_de,hoat_dong,giay_da_ghi,giay_tinh_chinh_thuc,nguon,trang_thai,bat_dau"]
         let formatter = ISO8601DateFormatter()
         for s in data.sessions {
-            lines.append([s.id.uuidString, s.subject.name, s.topic, s.activity.rawValue, String(Int(s.recordedSeconds)), s.source, s.status.rawValue, formatter.string(from: s.startedAt)].map(escape).joined(separator: ","))
+            lines.append([s.id.uuidString, s.subject.name, s.topic, s.activity.rawValue, String(Int(s.recordedSeconds)), String(Int(s.official ? s.recordedSeconds : 0)), s.source, s.status.rawValue, formatter.string(from: s.startedAt)].map(escape).joined(separator: ","))
         }
         return "\u{FEFF}" + lines.joined(separator: "\r\n")
     }

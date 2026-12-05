@@ -62,7 +62,7 @@ struct LumiWidgetView: View {
     }
     func taskLink(_ task: WidgetTask) -> some View {
         Link(destination: URL(string: "lumi://task/\(task.id)")!) {
-            HStack(alignment: .top, spacing: 8) { RoundedRectangle(cornerRadius: 2).fill(Color(lumiHex: task.color)).frame(width: 3); VStack(alignment: .leading, spacing: 3) { Text(task.title).font(.caption.weight(.semibold)).lineLimit(2).strikethrough(task.done); HStack { if let start = task.start { Text(start, style: .time) }; Text("\(task.minutes) phút") }.font(.caption2).foregroundColor(.secondary) }; Spacer(minLength: 0) }.frame(minHeight: 28)
+            HStack(alignment: .top, spacing: 8) { RoundedRectangle(cornerRadius: 2).fill(Color(lumiHex: task.color)).frame(width: 3); VStack(alignment: .leading, spacing: 3) { Text(task.title).strikethrough(task.done, color: foreground).font(.caption.weight(.semibold)).lineLimit(2); HStack { if let start = task.start { Text(start, style: .time) }; Text("\(task.minutes) phút") }.font(.caption2).foregroundColor(.secondary) }; Spacer(minLength: 0) }.frame(minHeight: 28)
         }
     }
 }

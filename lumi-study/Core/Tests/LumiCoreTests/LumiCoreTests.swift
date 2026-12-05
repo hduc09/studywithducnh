@@ -179,6 +179,7 @@ final class LumiCoreTests: XCTestCase {
         let after = NotificationPlan.events(data: data, now: sample)
         XCTAssertEqual(before.count, 1); XCTAssertEqual(after.count, 1); XCTAssertNotEqual(before[0].fireAt, after[0].fireAt)
         XCTAssertEqual(before[0].taskID, after[0].taskID)
+        XCTAssertEqual(before[0].id, after[0].id)
         XCTAssertEqual(NotificationPlan.events(data: data, now: sample), after)
     }
     func testPauseCancelsTimerEventAndResumeMovesEndByPauseDuration() {

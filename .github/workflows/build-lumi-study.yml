@@ -15,6 +15,7 @@ jobs:
     defaults:
       run:
         working-directory: lumi-study
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -24,6 +25,7 @@ jobs:
         run: python3 scripts/generate-project.py
       - name: Core regression tests
         run: |
+          set -euo pipefail
           mkdir -p .build
           swift test --package-path Core 2>&1 | tee .build/core-tests.log
       - name: Build iOS 15.5 app and widget IPA
@@ -40,6 +42,7 @@ jobs:
             lumi-study/dist/SHA256.txt
           if-no-files-found: ignore
           retention-days: 14
+          include-hidden-files: true
       - name: Upload validation and screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -51,3 +54,4 @@ jobs:
             lumi-study/.build/Screenshots/
           if-no-files-found: ignore
           retention-days: 14
+          include-hidden-files: true

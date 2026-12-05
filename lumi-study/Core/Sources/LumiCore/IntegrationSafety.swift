@@ -48,8 +48,8 @@ public enum IntegrationSafety {
         case "integer", "number":
             guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { try fail("cần số"); return }
             if kind == "integer" && n.doubleValue.rounded() != n.doubleValue { try fail("cần số nguyên") }
-            if let low = schema["minimum"] as? Double, n.doubleValue < low { try fail("nhỏ hơn giới hạn") }
-            if let high = schema["maximum"] as? Double, n.doubleValue > high { try fail("lớn hơn giới hạn") }
+            if let low = schema["minimum"] as? NSNumber, n.doubleValue < low.doubleValue { try fail("nhỏ hơn giới hạn") }
+            if let high = schema["maximum"] as? NSNumber, n.doubleValue > high.doubleValue { try fail("lớn hơn giới hạn") }
         case "null": if !(value is NSNull) { try fail("cần null") }
         default: break
         }

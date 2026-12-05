@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 if [[ "$(uname -s)" != Darwin ]]; then echo "Cần macOS + Xcode; trên Windows dùng GitHub Actions." >&2; exit 1; fi
 python3 scripts/generate-project.py
 mkdir -p .build dist
+root="$PWD"
 xcodebuild -version
 plutil -lint App/Info.plist Widgets/Info.plist Configuration/App.entitlements Configuration/Widget.entitlements LUMIStudy.xcodeproj/project.pbxproj
 xcodebuild -project LUMIStudy.xcodeproj -scheme LUMIStudy -configuration Release \
@@ -20,7 +21,7 @@ codesign -d --entitlements :- "$app" > .build/app-entitlements.plist 2>/dev/null
 codesign -d --entitlements :- "$app/PlugIns/LUMIWidgets.appex" > .build/widget-entitlements.plist 2>/dev/null
 (
   cd "$stage"
-  ditto -c -k --keepParent Payload "$OLDPWD/dist/LUMIStudy-TrollStore.ipa"
+  ditto -c -k --keepParent Payload "$root/dist/LUMIStudy-TrollStore.ipa"
 )
 python3 scripts/verify-ipa.py dist/LUMIStudy-TrollStore.ipa
 shasum -a 256 dist/LUMIStudy-TrollStore.ipa | tee dist/SHA256.txt

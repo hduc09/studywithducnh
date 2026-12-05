@@ -21,7 +21,7 @@ public enum NotificationPlan {
             let day = c.date(byAdding: .day, value: offset, to: now.wall)!
             for block in Planner.blocks(on: day, data: data) where !block.fixed {
                 guard let taskID = block.taskID, let task = data.tasks.first(where: { $0.id == taskID }), task.status == .todo || task.status == .inProgress else { continue }
-                let key = "block.\(block.id).\(Int(block.start.timeIntervalSince1970))"
+                let key = "block.\(block.id).\(Int(c.startOfDay(for: block.start).timeIntervalSince1970))"
                 append(id: key, title: "Sắp đến giờ học", body: "\(task.subject.name) · \(task.title) · \(block.minutes) phút", date: block.start, taskID: taskID, sound: p.sound)
             }
             for reminder in data.reminders where reminder.enabled {

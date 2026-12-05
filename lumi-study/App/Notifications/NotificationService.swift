@@ -14,14 +14,21 @@ actor NotificationService {
         let pending = await center.pendingNotificationRequests()
         let managed = pending.filter { $0.identifier.hasPrefix("lumi.") && !$0.identifier.hasPrefix("lumi.snooze.") && $0.identifier != "lumi.test" }.map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: managed)
-        guard data.preferences.notificationsEnabled, !Task.isCancelled else { return }
+        guard data.preferences.notificationsEnabled else {
+            center.removePendingNotificationRequests(withIdentifiers: pending.filter { $0.identifier.hasPrefix("lumi.") }.map(\.identifier)); return
+        }
+        guard !Task.isCancelled else { return }
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
-        let snoozed = pending.filter { $0.identifier.hasPrefix("lumi.snooze.") }
+        let events = NotificationPlan.events(data: data, now: now)
+        let validEventIDs = Set(events.map(\.id))
+        let allSnoozes = pending.filter { $0.identifier.hasPrefix("lumi.snooze.") }
+        let snoozed = allSnoozes.filter { request in validEventIDs.contains(String(request.identifier.dropFirst("lumi.snooze.".count))) || request.content.categoryIdentifier == "LUMI_TIMER" }
+        center.removePendingNotificationRequests(withIdentifiers: allSnoozes.filter { request in !snoozed.contains { $0.identifier == request.identifier } }.map(\.identifier))
         let validTaskIDs = Set(data.tasks.filter { $0.status == .todo || $0.status == .inProgress }.map { $0.id.uuidString })
         center.removePendingNotificationRequests(withIdentifiers: snoozed.filter { request in if let id = request.content.userInfo["task"] as? String { return !validTaskIDs.contains(id) }; return false }.map(\.identifier))
         let space = max(0, 62 - snoozed.count)
-        for event in NotificationPlan.events(data: data, now: now).prefix(space) {
+        for event in events.prefix(space) {
             guard !Task.isCancelled else { return }
             let content = UNMutableNotificationContent(); content.title = event.title; content.body = event.body
             content.threadIdentifier = event.sessionID == nil ? "lumi.study" : "lumi.focus"

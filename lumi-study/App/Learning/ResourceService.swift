@@ -21,7 +21,8 @@ enum ResourceService {
             let destination = directory.appendingPathComponent(path)
             var coordinatorError: NSError?, copyError: Error?
             NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinatorError) { reading in do { try FileManager.default.copyItem(at: reading, to: destination) } catch { copyError = error } }
-            if let error = coordinatorError ?? copyError as NSError? { throw error }
+            if let error = coordinatorError { throw error }
+            if let error = copyError { throw error }
             var item = ExternalResource(title: url.deletingPathExtension().lastPathComponent, kind: kind); item.localFile = path
             if kind == .pdf && PDFDocument(url: destination) == nil { throw StorageError.database("PDF không đọc được") }
             return item
