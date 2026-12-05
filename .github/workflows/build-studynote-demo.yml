@@ -1,0 +1,29 @@
+name: Build StudyNote IPA
+on:
+  push:
+    branches: ["codex/studynote-ipa-demo-20261205"]
+    paths:
+      - "ios-demo/**"
+      - ".github/workflows/build-studynote-demo.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone IPA
+        working-directory: ios-demo
+        run: bash scripts/build-ipa.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyNote-unsigned-IPA
+          path: ios-demo/dist/StudyNote-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
