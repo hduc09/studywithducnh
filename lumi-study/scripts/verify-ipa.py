@@ -29,6 +29,9 @@ def verify(path):
             print('PASS device arm64, MinimumOSVersion and Mach-O min iOS 15.5:', bundle_id)
         widget = plistlib.loads(archive.read('Payload/LUMIStudy.app/PlugIns/LUMIWidgets.appex/Info.plist'))
         assert widget['NSExtension']['NSExtensionPointIdentifier'] == 'com.apple.widgetkit-extension'
+        privacy = plistlib.loads(archive.read('Payload/LUMIStudy.app/PrivacyInfo.xcprivacy'))
+        assert privacy['NSPrivacyTracking'] is False
+        assert {item['NSPrivacyAccessedAPIType'] for item in privacy['NSPrivacyAccessedAPITypes']} == {'NSPrivacyAccessedAPICategorySystemBootTime', 'NSPrivacyAccessedAPICategoryUserDefaults'}
         for name in ['soft', 'piano', 'knock', 'clear']:
             import io, wave
             with wave.open(io.BytesIO(archive.read('Payload/LUMIStudy.app/' + name + '.wav'))) as sound:

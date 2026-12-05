@@ -107,7 +107,20 @@ public final class SQLiteRepository {
 public struct BackupFile: Codable, Equatable { public var path: String; public var data: Data }
 public struct BackupPackage: Codable {
     public var version = 2; public var exportedAt = Date(); public var data: AppData; public var files: [BackupFile]
-    public init(data: AppData, files: [BackupFile]) { self.data = data; self.files = files }
+    public init(data: AppData, files: [BackupFile]) {
+        var portable = data
+        // Boot identity/raw clock anchors are device-local, never part of a portable export.
+        // Segment durations and wall timestamps retain the study history. An imported open
+        // session deliberately takes the timestamp/reconciliation path on another device.
+        for i in portable.sessions.indices {
+            for j in portable.sessions[i].segments.indices {
+                portable.sessions[i].segments[j].start.uptime = 0
+                portable.sessions[i].segments[j].start.bootID = "portable-backup"
+                if var end = portable.sessions[i].segments[j].end { end.uptime = 0; end.bootID = "portable-backup"; portable.sessions[i].segments[j].end = end }
+            }
+        }
+        self.data = portable; self.files = files
+    }
     public func validate() throws {
         guard version == 2, data.schemaVersion <= 2, files.reduce(0, { $0 + $1.data.count }) <= 200 * 1024 * 1024 else { throw StorageError.invalidBackup }
         for file in files {

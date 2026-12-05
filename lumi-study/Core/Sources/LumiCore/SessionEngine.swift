@@ -7,6 +7,13 @@ public struct ClockSample: Codable, Equatable {
     public var wall: Date; public var uptime: TimeInterval; public var bootID: String
     public init(wall: Date, uptime: TimeInterval, bootID: String) { self.wall = wall; self.uptime = uptime; self.bootID = bootID }
     private static let fallbackProcessID = "process-" + UUID().uuidString
+    #if canImport(Darwin)
+    private static let tickSeconds: Double = {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        return Double(info.numer) / Double(info.denom) / 1_000_000_000
+    }()
+    #endif
     public static func now() -> ClockSample {
         var bootID = "unknown"
         #if canImport(Darwin)
@@ -16,7 +23,13 @@ public struct ClockSample: Codable, Equatable {
             if sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 { bootID = String(cString: bytes) }
         }
         #endif
-        return .init(wall: Date(), uptime: ProcessInfo.processInfo.systemUptime, bootID: bootID == "unknown" ? fallbackProcessID : bootID)
+        #if canImport(Darwin)
+        // Unlike mach_absolute_time/systemUptime, this also advances during device sleep.
+        let continuousSeconds = Double(mach_continuous_time()) * tickSeconds
+        #else
+        let continuousSeconds = ProcessInfo.processInfo.systemUptime
+        #endif
+        return .init(wall: Date(), uptime: continuousSeconds, bootID: bootID == "unknown" ? fallbackProcessID : bootID)
     }
     public func advanced(_ seconds: Double) -> ClockSample { .init(wall: wall.addingTimeInterval(seconds), uptime: uptime + seconds, bootID: bootID) }
 }

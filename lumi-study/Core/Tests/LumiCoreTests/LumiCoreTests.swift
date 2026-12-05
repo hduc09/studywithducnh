@@ -291,4 +291,16 @@ final class LumiCoreTests: XCTestCase {
         data.reminders = []
         XCTAssertFalse(NotificationPlan.snoozeStillValid(originalID: original.id, sourceFireAt: original.fireAt, sessionID: nil, data: data, now: sample.advanced(3700)))
     }
+    func testPortableBackupKeepsDurationWithoutExportingBootIdentity() throws {
+        var data = utcData()
+        let privateSample = ClockSample(wall: date, uptime: 13371337, bootID: "private-boot-sentinel")
+        var session = StudySession(task: task(), limitSeconds: nil, now: privateSample)
+        SessionEngine.finish(&session, now: privateSample.advanced(1800)); data.sessions = [session]
+        let backup = BackupPackage(data: data, files: [])
+        let bytes = try JSONEncoder().encode(backup)
+        let text = String(data: bytes, encoding: .utf8)!
+        XCTAssertFalse(text.contains("private-boot-sentinel")); XCTAssertFalse(text.contains("13371337"))
+        XCTAssertEqual(backup.data.sessions[0].recordedSeconds, 1800)
+        XCTAssertEqual(Analytics.seconds(in: .init(start: date, duration: 3600), sessions: backup.data.sessions), 1800)
+    }
 }

@@ -25,7 +25,7 @@
 
 Tạo/sửa/xóa việc, môn, chủ đề, kỳ thi, deadline, hoạt động, nguồn, trạng thái và lịch sử. Xóa việc không xóa giờ học. Lịch ngày/tuần, lịch cố định/lặp, khóa phiên, kéo việc vào ngày rồi chọn giờ. Gợi ý offline có bản xem trước, lý do, khoảng nghỉ, dự phòng, giới hạn ngày và danh sách phần chưa xếp; có Hoàn tác, không tự dồn toàn bộ việc sang hôm sau.
 
-Timer 25/5, 50/10, tùy chỉnh hoặc đếm tiến. Chỉ một phiên mở. Lưu từng đoạn học/nghỉ/tạm dừng; uptime cùng boot session là nguồn đo chính. Khi cần dùng timestamp sau reboot hoặc có thay đổi đồng hồ đáng ngờ, phiên chờ đối chiếu. Đếm ngược được chặn tại giới hạn, học thêm thành đoạn riêng. Kết thúc idempotent, không tự hoàn thành task. Nhập tay có nhãn và phát hiện chồng lấn; sửa/loại trùng/xác nhận trước khi cộng tổng chính thức.
+Timer 25/5, 50/10, tùy chỉnh hoặc đếm tiến. Chỉ một phiên mở. Lưu từng đoạn học/nghỉ/tạm dừng; `mach_continuous_time` cùng boot session là nguồn đo chính, bao gồm thời gian thiết bị ngủ. Khi cần dùng timestamp sau reboot hoặc có thay đổi đồng hồ đáng ngờ, phiên chờ đối chiếu. Đếm ngược được chặn tại giới hạn, học thêm thành đoạn riêng. Kết thúc idempotent, không tự hoàn thành task. Nhập tay có nhãn và phát hiện chồng lấn; sửa/loại trùng/xác nhận trước khi cộng tổng chính thức.
 
 Thời gian phân chia theo ngày/múi giờ và môn, không nhân đôi khi gắn THPT + HSA. Báo cáo kế hoạch, hoạt động, đề thi cùng cấu trúc/điều kiện, câu mới/làm lại và mức hỗ trợ. Mức kiến thức dựa trên câu hỏi có định danh nguồn; không nâng mức nhờ giờ học/video. Bấm đánh giá để xem bằng chứng, số câu độc lập và dữ liệu còn thiếu. Quy tắc theo dõi của app được giải thích, không dự báo chắc điểm thi.
 
@@ -79,7 +79,9 @@ Không giả định jailbreak. Việc extension được hệ thống đăng k�
 
 ## Sao lưu, quyền riêng tư và migration
 
-SQLite WAL, giao dịch nguyên tử, migration `user_version` 1→2, từ chối database mới hơn. Sao lưu JSON v2 có tệp nhúng và kiểm tra đường dẫn/dung lượng, khôi phục có điểm Hoàn tác, không ghi đè tài liệu trùng tên. CSV có đơn vị giây và nhãn nguồn/trạng thái, chống formula injection khi mở trong Excel. Không giả định iCloud hoạt động trên mọi cấu hình TrollStore.
+SQLite WAL, giao dịch nguyên tử, migration `user_version` 1→2, từ chối database mới hơn. Sao lưu JSON v2 có tệp nhúng và kiểm tra đường dẫn/dung lượng, khôi phục có điểm Hoàn tác, không ghi đè tài liệu trùng tên. Bản sao lưu giữ số giây học và timestamp nhưng loại định danh boot/mốc đồng hồ thiết bị; phiên mở được nhập lại sẽ đi qua bước đối chiếu. CSV có số giây đã ghi/số giây chính thức và nhãn nguồn/trạng thái, chống formula injection khi mở trong Excel. Không giả định iCloud hoạt động trên mọi cấu hình TrollStore.
+
+`PrivacyInfo.xcprivacy` khai báo việc đo timer và đọc/ghi UserDefaults riêng của app. Không có theo dõi hay analytics. Nguồn đồng hồ liên tục theo [Apple mach_continuous_time](https://developer.apple.com/documentation/kernel/1646199-mach_continuous_time).
 
 ## Nghiệm thu và giới hạn kiểm chứng
 

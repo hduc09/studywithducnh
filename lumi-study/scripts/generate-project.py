@@ -78,7 +78,7 @@ def project():
         token = ident(key); objects[token] = dict(isa=isa, **fields); return token
     files = {}
     swift_files = sorted([*ROOT.glob('App/**/*.swift'), *ROOT.glob('Core/Sources/LumiCore/*.swift'), *ROOT.glob('Shared/*.swift'), *ROOT.glob('Widgets/*.swift'), *ROOT.glob('UITests/*.swift')])
-    resource_files = [ROOT / 'App/Assets.xcassets', *sorted(ROOT.glob('App/Resources/*.wav'))]
+    resource_files = [ROOT / 'App/Assets.xcassets', ROOT / 'App/PrivacyInfo.xcprivacy', *sorted(ROOT.glob('App/Resources/*.wav'))]
     for path in swift_files + resource_files + [ROOT / 'App/Info.plist', ROOT / 'Widgets/Info.plist']:
         rel = path.relative_to(ROOT).as_posix()
         kind = 'sourcecode.swift' if path.suffix == '.swift' else 'folder.assetcatalog' if path.suffix == '.xcassets' else 'audio.wav' if path.suffix == '.wav' else 'text.plist.xml'
