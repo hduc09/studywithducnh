@@ -19,7 +19,7 @@ public enum Subject: String, Codable, CaseIterable, Identifiable {
     }
     public var symbol: String {
         switch self {
-        case .math: return "function"; case .physics: return "bolt"; case .chemistry: return "flask"
+        case .math: return "function"; case .physics: return "bolt"; case .chemistry: return "drop"
         case .language: return "text.book.closed"; case .english: return "globe"; default: return "book.closed"
         }
     }

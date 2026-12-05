@@ -3,7 +3,7 @@ import UserNotifications
 import UIKit
 
 struct SnoozeContext: Identifiable {
-    var id: String; var title: String; var body: String; var taskID: String?; var sessionID: String?
+    var id: String; var title: String; var body: String; var taskID: String?; var sessionID: String?; var sourceFireAt: Double?
 }
 actor NotificationService {
     static let shared = NotificationService()
@@ -24,18 +24,33 @@ actor NotificationService {
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
         let events = NotificationPlan.events(data: data, now: now)
-        let validEventIDs = Set(events.map(\.id))
         let allSnoozes = pending.filter { $0.identifier.hasPrefix("lumi.snooze.") }
-        let snoozed = allSnoozes.filter { request in validEventIDs.contains(String(request.identifier.dropFirst("lumi.snooze.".count))) || request.content.categoryIdentifier == "LUMI_TIMER" }
+        let snoozed = allSnoozes.filter { request in
+            let info = request.content.userInfo
+            let fire = (info["sourceFireAt"] as? Double).map(Date.init(timeIntervalSince1970:))
+            let session = (info["session"] as? String).flatMap(UUID.init(uuidString:))
+            return NotificationPlan.snoozeStillValid(originalID: String(request.identifier.dropFirst("lumi.snooze.".count)), sourceFireAt: fire, sessionID: session, data: data, now: now)
+        }
         center.removePendingNotificationRequests(withIdentifiers: allSnoozes.filter { request in !snoozed.contains { $0.identifier == request.identifier } }.map(\.identifier))
         let validTaskIDs = Set(data.tasks.filter { $0.status == .todo || $0.status == .inProgress }.map { $0.id.uuidString })
         center.removePendingNotificationRequests(withIdentifiers: snoozed.filter { request in if let id = request.content.userInfo["task"] as? String { return !validTaskIDs.contains(id) }; return false }.map(\.identifier))
+        if data.preferences.hideNotificationDetails {
+            for request in snoozed where request.content.title != "LUMI Study" {
+                if let content = request.content.mutableCopy() as? UNMutableNotificationContent, let date = request.trigger?.nextTriggerDate(), date > Date() {
+                    content.title = "LUMI Study"; content.body = "Đến giờ học của bạn. Mở app để xem."
+                    try? await center.add(.init(identifier: request.identifier, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)))
+                }
+            }
+            let delivered = await center.deliveredNotifications()
+            center.removeDeliveredNotifications(withIdentifiers: delivered.filter { $0.request.identifier.hasPrefix("lumi.") }.map { $0.request.identifier })
+        }
         let space = max(0, 62 - snoozed.count)
         for event in events.prefix(space) {
             guard !Task.isCancelled else { return }
             let content = UNMutableNotificationContent(); content.title = event.title; content.body = event.body
             content.threadIdentifier = event.sessionID == nil ? "lumi.study" : "lumi.focus"
             content.categoryIdentifier = event.category
+            content.userInfo["sourceFireAt"] = event.fireAt.timeIntervalSince1970
             if let task = event.taskID { content.userInfo["task"] = task.uuidString }
             if let session = event.sessionID { content.userInfo["session"] = session.uuidString }
             content.sound = sound(named: event.sound)
@@ -65,6 +80,7 @@ actor NotificationService {
         content.threadIdentifier = "lumi.study"
         if let id = context.taskID { content.userInfo["task"] = id }
         if let id = context.sessionID { content.userInfo["session"] = id }
+        if let fire = context.sourceFireAt { content.userInfo["sourceFireAt"] = fire }
         let date = Date().addingTimeInterval(Double(minutes * 60)), hour = preferences.calendar.component(.hour, from: date)
         let quiet = preferences.quietStart < preferences.quietEnd ? (hour >= preferences.quietStart && hour < preferences.quietEnd) : (hour >= preferences.quietStart || hour < preferences.quietEnd)
         content.sound = sound(named: preferences.quietEnabled && quiet ? "silent" : preferences.sound)

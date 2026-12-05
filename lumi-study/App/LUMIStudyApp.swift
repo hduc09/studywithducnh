@@ -9,14 +9,17 @@ import SwiftUI
         WindowGroup {
             Group {
                 if store.loading { VStack(spacing: 20) { Label("LUMI", systemImage: "sparkle").font(.largeTitle.bold()).foregroundColor(Lumi.mint); SwiftUI.ProgressView("Đang mở dữ liệu trên máy…") }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Lumi.background) }
+                else if let error = store.storageError {
+                    VStack(alignment: .leading, spacing: 24) { Image(systemName: "externaldrive.badge.exclamationmark").font(.largeTitle).foregroundColor(Lumi.mint); Text("Chưa mở được dữ liệu").font(.title.bold()); Text(error).foregroundColor(Lumi.secondary); Text("App giữ nguyên kho dữ liệu hiện có, không thay bằng một kho trống.").font(.subheadline); PrimaryButton(title: "Thử mở lại", icon: "arrow.clockwise") { store.retryStorage() } }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Lumi.background)
+                }
                 else { RootTabs() }
             }
             .environmentObject(store).accentColor(Lumi.mint)
             .environment(\.locale, Locale(identifier: "vi_VN"))
             .environment(\.timeZone, TimeZone(identifier: store.data.preferences.timeZoneID) ?? .current)
             .preferredColorScheme(store.data.preferences.appearance == "Tối" ? .dark : store.data.preferences.appearance == "Sáng" ? .light : nil)
-            .onReceive(ticks) { _ in if phase == .active && !store.loading { store.tick() } }
-            .onChange(of: phase) { state in if state == .active { store.tick(); store.refreshDerived(); store.consumeNotificationAction() } else if !store.loading { store.persist() } }
+            .onReceive(ticks) { _ in if phase == .active && !store.loading && store.storageError == nil { store.tick() } }
+            .onChange(of: phase) { state in guard !store.loading, store.storageError == nil else { return }; if state == .active { store.tick(); store.refreshDerived(); store.consumeNotificationAction() } else { store.persist() } }
             .onOpenURL { store.handleURL($0) }
             .overlay(ErrorPresenter(store: store).frame(width: 0, height: 0))
         }

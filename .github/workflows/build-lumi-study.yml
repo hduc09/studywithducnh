@@ -30,8 +30,6 @@ jobs:
           swift test --package-path Core 2>&1 | tee .build/core-tests.log
       - name: Build iOS 15.5 app and widget IPA
         run: bash scripts/build-ipa.sh
-      - name: Simulator UI tests and real screenshots
-        run: bash scripts/test-simulator.sh
       - name: Upload IPA
         if: always()
         uses: actions/upload-artifact@v4
@@ -43,6 +41,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
           include-hidden-files: true
+      - name: Simulator UI tests and real screenshots
+        run: bash scripts/test-simulator.sh
       - name: Upload validation and screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -52,6 +52,7 @@ jobs:
             lumi-study/.build/*.log
             lumi-study/.build/*entitlements.plist
             lumi-study/.build/Screenshots/
+            lumi-study/.build/TestAttachments/
           if-no-files-found: ignore
           retention-days: 14
           include-hidden-files: true

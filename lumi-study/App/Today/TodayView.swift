@@ -5,7 +5,7 @@ struct TodayView: View {
     @State private var adding = false
     @State private var proposal: PlanProposal?
     var body: some View {
-        Screen(title: "Hôm nay,\ntừng chút một.", eyebrow: store.now.wall.formatted(.dateTime.weekday(.wide).day().month().locale(Locale(identifier: "vi_VN")))) {
+        Screen(title: "Hôm nay,\ntừng chút một.", eyebrow: dayText(store.now.wall, zone: store.data.preferences.timeZoneID)) {
             if let goal = store.data.goals.filter({ $0.date != nil }).sorted(by: { $0.date! < $1.date! }).first, let date = goal.date {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "flag").foregroundColor(Lumi.mint)

@@ -6,7 +6,7 @@ struct SettingsView: View {
     var body: some View { NavigationView { Form {
         Section("Nhịp học của bạn") {
             TextField("Năm học", text: binding(\.schoolYear))
-            Stepper("Năm thi \(store.data.preferences.examYear)", value: binding(\.examYear), in: 2026...2040)
+            Stepper("Năm thi \(store.data.preferences.examYear)", value: Binding(get: { store.data.preferences.examYear }, set: { value in store.change { $0.preferences.examYear = value; $0.preferences.hsaFormatConfirmed = false; $0.preferences.hsaFormatID = nil } }), in: 2026...2040)
             NavigationLink("Mục tiêu điểm & mốc thi") { GoalsView() }
             NavigationLink("Lịch trường / khung tự học") { AvailabilitySettings() }
             NavigationLink("Dạng thức HSA theo năm") { ExamFormatsView() }

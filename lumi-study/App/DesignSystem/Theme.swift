@@ -86,3 +86,4 @@ func clockText(_ seconds: Double) -> String {
     return hours > 0 ? String(format: "%02d:%02d:%02d", hours, (count / 60) % 60, count % 60) : String(format: "%02d:%02d", count / 60, count % 60)
 }
 func timeText(_ date: Date, zone: String) -> String { let f = DateFormatter(); f.locale = Locale(identifier: "vi_VN"); f.timeZone = TimeZone(identifier: zone); f.dateFormat = "HH:mm"; return f.string(from: date) }
+func dayText(_ date: Date, zone: String) -> String { let f = DateFormatter(); f.locale = Locale(identifier: "vi_VN"); f.timeZone = TimeZone(identifier: zone); f.dateFormat = "EEEE, d 'tháng' M"; return f.string(from: date) }

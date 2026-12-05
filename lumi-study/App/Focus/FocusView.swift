@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FocusView: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var timerFont: CGFloat = 50
     @EnvironmentObject var store: AppStore
     @State private var subject: Subject = .math
     @State private var topic = ""
@@ -20,7 +21,7 @@ struct FocusView: View {
                         Circle().stroke(Lumi.secondary.opacity(0.12), lineWidth: 6)
                         Circle().trim(from: 0, to: min(1, max(0, session.limitSeconds.map { session.elapsed(at: store.now) / max(1, $0) } ?? 1))).stroke(Lumi.mint, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                         VStack(spacing: 10) {
-                            Text(display(session)).font(.system(size: 50, weight: .light, design: .rounded)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1).accessibilityIdentifier("focus.clock")
+                            Text(display(session)).font(.system(size: timerFont, weight: .light, design: .rounded)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1).accessibilityIdentifier("focus.clock")
                             Text(status(session)).font(.caption.weight(.semibold)).foregroundColor(Lumi.secondary).multilineTextAlignment(.center)
                         }.padding(18)
                     }.frame(maxWidth: 270).aspectRatio(1, contentMode: .fit).accessibilityElement(children: .combine)

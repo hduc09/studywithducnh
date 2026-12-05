@@ -4,6 +4,7 @@ import WidgetKit
 @MainActor final class AppStore: ObservableObject {
     @Published private(set) var data = AppData()
     @Published var loading = true
+    @Published var storageError: String?
     @Published var error: String?
     @Published var selectedTab = 0
     @Published var showSettings = false
@@ -45,7 +46,7 @@ import WidgetKit
         Task { await open(demo: args.contains("--demo")) }
     }
     func open(demo: Bool) async {
-        loading = true
+        loading = true; storageError = nil
         do {
             var loaded = try await storage.load()
             if demo { loaded = DemoData.make(now: Date()) }
@@ -53,8 +54,9 @@ import WidgetKit
             data = loaded; loading = false; showOnboarding = !loaded.preferences.onboardingDone
             tick(); refreshDerived(); if demo { persist() }
             if !demo { refreshNotifications(); consumeNotificationAction() }
-        } catch { loading = false; self.error = error.localizedDescription }
+        } catch { loading = false; storageError = error.localizedDescription }
     }
+    func retryStorage() { Task { await open(demo: storage.demo) } }
     func switchDemo(_ demo: Bool) {
         guard active == nil else { error = "Kết thúc phiên đang học trước khi chuyển dữ liệu."; return }
         notificationWork?.cancel(); storage = StorageService(demo: demo, testing: testing)
@@ -212,7 +214,7 @@ import WidgetKit
         UserDefaults.standard.removeObject(forKey: "lumi.pendingAction")
         let task = (pending["task"] as? String).flatMap(UUID.init(uuidString:)).flatMap { id in data.tasks.first { $0.id == id } }
         if action == "SNOOZE_MENU" {
-            pendingSnooze = .init(id: pending["originalID"] as? String ?? "lumi.reminder", title: pending["title"] as? String ?? "LUMI Study", body: pending["body"] as? String ?? "Đến giờ học", taskID: pending["task"] as? String, sessionID: pending["session"] as? String)
+            pendingSnooze = .init(id: pending["originalID"] as? String ?? "lumi.reminder", title: pending["title"] as? String ?? "LUMI Study", body: pending["body"] as? String ?? "Đến giờ học", taskID: pending["task"] as? String, sessionID: pending["session"] as? String, sourceFireAt: pending["sourceFireAt"] as? Double)
         }
         else if action == "START", let task = task { start(task) }
         else if action == "RESUME" { control("resume"); selectedTab = 2 }

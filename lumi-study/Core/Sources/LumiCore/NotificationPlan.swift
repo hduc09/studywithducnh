@@ -51,4 +51,12 @@ public enum NotificationPlan {
     public static func snoozeID(original: String) -> String {
         original.hasPrefix("lumi.snooze.") ? original : "lumi.snooze." + original
     }
+    public static func snoozeStillValid(originalID: String, sourceFireAt: Date?, sessionID: UUID?, data: AppData, now: ClockSample) -> Bool {
+        guard data.preferences.notificationsEnabled else { return false }
+        if originalID.hasPrefix("lumi.timer.") || originalID.hasPrefix("lumi.rest.") { return sessionID != nil && data.activeSession?.id == sessionID }
+        guard let fire = sourceFireAt else { return false }
+        // Reconstruct the original day's queue, including events that have already fired.
+        let virtual = ClockSample(wall: fire.addingTimeInterval(-1), uptime: now.uptime + fire.timeIntervalSince(now.wall) - 1, bootID: now.bootID)
+        return events(data: data, now: virtual).contains { $0.id == originalID && abs($0.fireAt.timeIntervalSince(fire)) < 1 }
+    }
 }

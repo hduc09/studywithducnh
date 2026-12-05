@@ -281,4 +281,14 @@ final class LumiCoreTests: XCTestCase {
         XCTAssertEqual(s.recordedSeconds, 2400)
         XCTAssertEqual(s.segments.filter { $0.kind == .rest }.first?.seconds, 600)
     }
+    func testSnoozeSurvivesOriginalFireButCancelsAfterReminderMoveOrDelete() {
+        var data = utcData(); data.preferences.notificationsEnabled = true; data.preferences.quietEnabled = false
+        let reminder = Reminder(title: "Ôn", date: date.addingTimeInterval(3600)); data.reminders = [reminder]
+        let original = NotificationPlan.events(data: data, now: sample)[0]
+        XCTAssertTrue(NotificationPlan.snoozeStillValid(originalID: original.id, sourceFireAt: original.fireAt, sessionID: nil, data: data, now: sample.advanced(3700)))
+        data.reminders[0].date = date.addingTimeInterval(7200)
+        XCTAssertFalse(NotificationPlan.snoozeStillValid(originalID: original.id, sourceFireAt: original.fireAt, sessionID: nil, data: data, now: sample.advanced(3700)))
+        data.reminders = []
+        XCTAssertFalse(NotificationPlan.snoozeStillValid(originalID: original.id, sourceFireAt: original.fireAt, sessionID: nil, data: data, now: sample.advanced(3700)))
+    }
 }

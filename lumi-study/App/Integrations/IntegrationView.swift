@@ -38,7 +38,7 @@ struct LessonSummary: Identifiable {
                 client = transport; tools = list
                 let version = await transport.version, name = await transport.transportName
                 message = "Đã kết nối · \(list.count) công cụ · \(version) · \(name)"
-                store.change { $0.integration.version = version; $0.integration.transport = name; $0.integration.toolNames = list.map(\.name) }
+                store.change { $0.integration.version = version; $0.integration.transport = name; $0.integration.toolNames = list.filter(\.permitted).map(\.name) }
             } catch is CancellationError { message = "Đã hủy kết nối" }
             catch { message = error is URLError ? "Không kết nối được máy chủ. Kiểm tra mạng và thử lại." : error.localizedDescription }
             busy = false

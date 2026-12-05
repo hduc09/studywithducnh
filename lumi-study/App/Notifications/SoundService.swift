@@ -23,6 +23,7 @@ enum SoundFiles {
             guard offset < source.length, duration > 0 else { throw StorageError.database("Đoạn âm thanh không hợp lệ") }
             source.framePosition = offset
             let frames = AVAudioFrameCount(min(Double(source.length - offset), min(29, duration) * rate))
+            guard Double(frames) * Double(source.processingFormat.channelCount) * 4 <= 64 * 1024 * 1024 else { throw StorageError.database("File âm thanh cần quá nhiều bộ nhớ; chọn file gọn hơn hoặc chuông mặc định") }
             guard frames > 0, let input = AVAudioPCMBuffer(pcmFormat: source.processingFormat, frameCapacity: frames), let targetFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 22050, channels: 1, interleaved: true), let converter = AVAudioConverter(from: source.processingFormat, to: targetFormat), let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: AVAudioFrameCount(ceil(min(29, duration) * 22050) + 256)) else { throw StorageError.database("Không chuyển đổi được định dạng âm thanh") }
             try source.read(into: input, frameCount: frames)
             var served = false, conversionError: NSError?
@@ -39,15 +40,16 @@ enum SoundFiles {
         }.value
     }
 }
-@MainActor final class SoundPlayer: ObservableObject {
+@MainActor final class SoundPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var playing = false
     private var player: AVAudioPlayer?
     func play(_ url: URL, loop: Bool = false) {
         stop()
-        do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers]); try AVAudioSession.sharedInstance().setActive(true); player = try AVAudioPlayer(contentsOf: url); player?.numberOfLoops = loop ? -1 : 0; playing = player?.play() == true }
+        do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers]); try AVAudioSession.sharedInstance().setActive(true); player = try AVAudioPlayer(contentsOf: url); player?.delegate = self; player?.numberOfLoops = loop ? -1 : 0; playing = player?.play() == true }
         catch { AppStore.current?.error = "Không nghe được file này. Thử chuông mặc định hoặc file âm thanh khác." }
     }
     func stop() { player?.stop(); player = nil; playing = false }
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.playing = false } }
 }
 struct BackgroundMusicView: View {
     @EnvironmentObject var store: AppStore; @Environment(\.scenePhase) var phase
